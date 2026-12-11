@@ -1,0 +1,316 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Giveaway overlay</title>
+<style>
+:root{
+  --lime:#b6ff3b;
+  --purple:#8b5cf6;
+  --card:rgba(15,10,31,0.93);
+  --text:#ffffff;
+  --muted:#d6cdf5;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden;background:transparent;color:var(--text);
+  font-family:"Arial Black","Segoe UI Black",Impact,system-ui,sans-serif}
+#stage{position:fixed;inset:0;display:flex;justify-content:center;pointer-events:none}
+#stage.pos-top{align-items:flex-start;padding-top:4vmin}
+#stage.pos-center{align-items:center}
+#stage.pos-bottom{align-items:flex-end;padding-bottom:4vmin}
+
+.card{
+  width:min(88vw,115vmin);
+  padding:4vmin 4.5vmin;
+  border-radius:4vmin;
+  background:var(--card);
+  border:0.7vmin solid var(--lime);
+  box-shadow:0 0 5vmin rgba(139,92,246,.55), inset 0 0 4vmin rgba(139,92,246,.25);
+  text-align:center;
+  transition:opacity .35s, transform .35s;
+}
+.card.hidden{opacity:0;transform:translateY(3vmin) scale(.96)}
+
+.tag{
+  display:inline-block;
+  padding:.9vmin 3vmin;
+  border-radius:99vmin;
+  background:var(--lime);
+  color:#10081f;
+  font-size:2.8vmin;
+  letter-spacing:.35vmin;
+}
+.prize{
+  margin-top:2vmin;
+  font-size:6.4vmin;
+  line-height:1.1;
+  overflow-wrap:anywhere;
+  text-shadow:0 0 3vmin rgba(139,92,246,.8);
+}
+.view{display:none;margin-top:3vmin}
+.view.on{display:block}
+
+.how{font-size:3.6vmin;color:var(--muted);line-height:1.3}
+.kw{
+  display:inline-block;
+  margin:0 .8vmin;
+  padding:.4vmin 2vmin;
+  border-radius:2vmin;
+  background:var(--purple);
+  color:#fff;
+  font-size:4.6vmin;
+  overflow-wrap:anywhere;
+}
+.stats{display:flex;justify-content:center;gap:5vmin;margin-top:3vmin}
+.stat b{display:block;font-size:8vmin;line-height:1;color:var(--lime);font-variant-numeric:tabular-nums}
+.stat span{display:block;margin-top:.8vmin;font-size:2.6vmin;color:var(--muted);letter-spacing:.3vmin}
+.bump{animation:bump .3s ease-out}
+@keyframes bump{0%{transform:scale(1)}40%{transform:scale(1.18)}100%{transform:scale(1)}}
+
+.ticker{display:flex;flex-wrap:wrap;justify-content:center;gap:1.2vmin;margin-top:3vmin;min-height:5vmin}
+.chip{
+  max-width:100%;
+  padding:.8vmin 2vmin;
+  border-radius:99vmin;
+  background:rgba(255,255,255,.12);
+  font-size:2.6vmin;
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+  animation:pop .35s ease-out;
+}
+@keyframes pop{from{opacity:0;transform:scale(.7)}to{opacity:1;transform:scale(1)}}
+
+.reel{
+  margin:0 auto;
+  padding:3vmin 2vmin;
+  border-radius:3vmin;
+  background:rgba(139,92,246,.22);
+  border:.5vmin dashed var(--lime);
+}
+.reel .name{font-size:7vmin;line-height:1.15;overflow-wrap:anywhere}
+.spinlabel{margin-bottom:2vmin;font-size:3vmin;color:var(--muted);letter-spacing:.4vmin}
+
+.winpic{
+  display:block;margin:0 auto 2vmin;
+  width:18vmin;height:18vmin;border-radius:50%;object-fit:cover;
+  border:.7vmin solid var(--lime);background:#2a1d4d;
+}
+.winpic.none{display:none}
+.winlabel{font-size:3.6vmin;color:var(--lime);letter-spacing:.8vmin}
+.winname{margin-top:1.2vmin;font-size:8vmin;line-height:1.1;overflow-wrap:anywhere;text-shadow:0 0 3vmin rgba(182,255,59,.6)}
+.winid{margin-top:1.2vmin;font-size:3vmin;color:var(--muted)}
+.closed{font-size:4vmin;color:var(--muted)}
+
+#confetti{position:fixed;inset:0;width:100%;height:100%;pointer-events:none}
+</style>
+</head>
+<body>
+<div id="stage" class="pos-top">
+  <div id="card" class="card hidden">
+    <div class="tag" id="tag">GIVEAWAY</div>
+    <div class="prize" id="prize"></div>
+
+    <div class="view" id="vOpen">
+      <div class="how">Type <span class="kw" id="kw"></span> in chat to enter</div>
+      <div class="stats">
+        <div class="stat"><b id="count">0</b><span>ENTERED</span></div>
+        <div class="stat" id="timerBox"><b id="timer">0:00</b><span>LEFT</span></div>
+      </div>
+      <div class="ticker" id="ticker"></div>
+    </div>
+
+    <div class="view" id="vClosed">
+      <div class="closed">Entries closed</div>
+      <div class="stats"><div class="stat"><b id="count2">0</b><span>ENTERED</span></div></div>
+    </div>
+
+    <div class="view" id="vSpin">
+      <div class="spinlabel">PICKING A WINNER</div>
+      <div class="reel"><div class="name" id="reel">&nbsp;</div></div>
+    </div>
+
+    <div class="view" id="vWin">
+      <img class="winpic none" id="winPic" alt="">
+      <div class="winlabel">WINNER</div>
+      <div class="winname" id="winName"></div>
+      <div class="winid" id="winId"></div>
+    </div>
+  </div>
+  <canvas id="confetti"></canvas>
+</div>
+
+<script>
+(function () {
+  var params = new URLSearchParams(location.search);
+  var pos = params.get('pos');
+  if (pos === 'center' || pos === 'bottom') document.getElementById('stage').className = 'pos-' + pos;
+  var bg = params.get('bg');
+  if (bg && /^[#a-zA-Z0-9(),. %]{1,40}$/.test(bg)) document.body.style.background = bg;
+
+  var $ = function (id) { return document.getElementById(id); };
+  var card = $('card');
+  var views = { open: $('vOpen'), closed: $('vClosed'), drawing: $('vSpin'), winner: $('vWin') };
+
+  var state = null;
+  var clockOffset = 0; // server time minus local time
+  var lastCount = -1;
+  var spinKey = null;
+  var spinRaf = 0;
+  var winKey = null;
+
+  function serverNow() { return Date.now() + clockOffset; }
+
+  function fmt(ms) {
+    var s = Math.max(0, Math.ceil(ms / 1000));
+    var m = Math.floor(s / 60);
+    var r = s % 60;
+    return m + ':' + (r < 10 ? '0' : '') + r;
+  }
+
+  function showView(name) {
+    for (var k in views) views[k].classList.toggle('on', k === name);
+  }
+
+  function render(s) {
+    state = s;
+    clockOffset = s.now - Date.now();
+    var visible = s.phase !== 'idle';
+    card.classList.toggle('hidden', !visible);
+    if (!visible) {
+      spinKey = null;
+      winKey = null;
+      cancelAnimationFrame(spinRaf);
+      lastCount = -1;
+      return;
+    }
+    $('prize').textContent = s.config.prize || 'Giveaway';
+    showView(s.phase);
+
+    if (s.phase === 'open') {
+      $('kw').textContent = s.config.keyword || 'any message';
+      var c = $('count');
+      if (lastCount !== s.count) {
+        c.textContent = s.count;
+        if (lastCount >= 0) { c.classList.remove('bump'); void c.offsetWidth; c.classList.add('bump'); }
+        lastCount = s.count;
+      }
+      var t = $('ticker');
+      t.textContent = '';
+      s.recent.slice(0, 5).forEach(function (r) {
+        var chip = document.createElement('div');
+        chip.className = 'chip';
+        chip.textContent = r.nickname;
+        t.appendChild(chip);
+      });
+      $('timerBox').style.display = s.endsAt ? '' : 'none';
+      tickTimer();
+    } else if (s.phase === 'closed') {
+      $('count2').textContent = s.count;
+    } else if (s.phase === 'drawing' && s.draw) {
+      startSpin(s.draw);
+    } else if (s.phase === 'winner' && s.winner) {
+      showWinner(s.winner);
+    }
+  }
+
+  function tickTimer() {
+    if (state && state.phase === 'open' && state.endsAt) {
+      $('timer').textContent = fmt(state.endsAt - serverNow());
+    }
+  }
+  setInterval(tickTimer, 250);
+
+  // --- spin
+  function startSpin(d) {
+    var key = d.startedAt + ':' + d.landOn;
+    if (key === spinKey) return;
+    spinKey = key;
+    winKey = null;
+    cancelAnimationFrame(spinRaf);
+    var seq = [];
+    var base = d.names && d.names.length ? d.names : [d.landOn];
+    while (seq.length < 36) seq = seq.concat(base);
+    seq.push(d.landOn);
+    var reel = $('reel');
+    function frame() {
+      var t = (serverNow() - d.startedAt) / d.spinMs;
+      if (t >= 1) { reel.textContent = d.landOn; return; }
+      if (t < 0) t = 0;
+      var eased = 1 - Math.pow(1 - t, 4);
+      reel.textContent = seq[Math.floor(eased * (seq.length - 1))];
+      spinRaf = requestAnimationFrame(frame);
+    }
+    frame();
+  }
+
+  // --- winner
+  function showWinner(w) {
+    var key = w.id + ':' + w.at;
+    if (key === winKey) return;
+    winKey = key;
+    cancelAnimationFrame(spinRaf);
+    $('winName').textContent = w.nickname;
+    $('winId').textContent = '@' + w.id;
+    var img = $('winPic');
+    img.classList.add('none');
+    if (w.pic) {
+      img.onload = function () { img.classList.remove('none'); };
+      img.onerror = function () { img.classList.add('none'); };
+      img.src = w.pic;
+    }
+    burst();
+  }
+
+  // --- confetti
+  var cv = $('confetti');
+  var ctx = cv.getContext('2d');
+  var parts = [];
+  var confettiRaf = 0;
+  function resize() { cv.width = innerWidth; cv.height = innerHeight; }
+  addEventListener('resize', resize);
+  resize();
+  function burst() {
+    var colors = ['#b6ff3b', '#8b5cf6', '#ffffff', '#ff4fd8', '#37d6ff'];
+    for (var i = 0; i < 160; i++) {
+      parts.push({
+        x: cv.width / 2 + (Math.random() - 0.5) * cv.width * 0.3,
+        y: cv.height * 0.35,
+        vx: (Math.random() - 0.5) * 16,
+        vy: -Math.random() * 16 - 4,
+        s: Math.random() * 10 + 6,
+        r: Math.random() * 6,
+        vr: (Math.random() - 0.5) * 0.4,
+        c: colors[Math.floor(Math.random() * colors.length)],
+        life: 140 + Math.random() * 60
+      });
+    }
+    if (!confettiRaf) confettiRaf = requestAnimationFrame(stepConfetti);
+  }
+  function stepConfetti() {
+    ctx.clearRect(0, 0, cv.width, cv.height);
+    parts = parts.filter(function (p) { return p.life > 0 && p.y < cv.height + 40; });
+    parts.forEach(function (p) {
+      p.vy += 0.35; p.x += p.vx; p.y += p.vy; p.r += p.vr; p.life--;
+      ctx.save();
+      ctx.translate(p.x, p.y);
+      ctx.rotate(p.r);
+      ctx.fillStyle = p.c;
+      ctx.fillRect(-p.s / 2, -p.s / 4, p.s, p.s / 2);
+      ctx.restore();
+    });
+    if (parts.length) confettiRaf = requestAnimationFrame(stepConfetti);
+    else { confettiRaf = 0; ctx.clearRect(0, 0, cv.width, cv.height); }
+  }
+
+  // --- live connection
+  function connect() {
+    var es = new EventSource('/events');
+    es.onmessage = function (e) {
+      try { render(JSON.parse(e.data)); } catch (err) { /* ignore bad frame */ }
+    };
+  }
+  connect();
+})();
+</script>
+</body>
+</html>

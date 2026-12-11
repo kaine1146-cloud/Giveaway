@@ -1,0 +1,32 @@
+{
+  "name": "tiktok-giveaway",
+  "productName": "TikTok Giveaway",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Giveaway tool for TikTok LIVE: reads chat entries, shows an overlay on stream, controlled from a panel.",
+  "author": "Giveaway",
+  "main": "main.js",
+  "scripts": {
+    "start": "node server.js",
+    "app": "electron .",
+    "dist": "electron-builder --win --publish never"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "tiktok-live-connector": "^2.4.4"
+  },
+  "devDependencies": {
+    "electron": "^38.0.0",
+    "electron-builder": "^26.0.0"
+  },
+  "build": {
+    "appId": "com.giveaway.tiktok",
+    "productName": "TikTok Giveaway",
+    "directories": { "output": "dist" },
+    "files": ["main.js", "server.js", "public/**/*", "package.json"],
+    "win": { "target": "nsis" },
+    "nsis": { "oneClick": false, "allowToChangeInstallationDirectory": true }
+  }
+}

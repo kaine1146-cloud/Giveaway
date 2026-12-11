@@ -1,0 +1,436 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Giveaway control panel</title>
+<style>
+:root{
+  --bg:#0e0a1a;
+  --panel:#181129;
+  --panel2:#211838;
+  --line:#33274f;
+  --text:#f4f0ff;
+  --muted:#b9add9;
+  --lime:#b6ff3b;
+  --purple:#8b5cf6;
+  --red:#ff6b7a;
+  --amber:#ffc53d;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-size:15px}
+.wrap{max-width:1100px;margin:0 auto;padding:16px}
+header{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;margin-bottom:14px}
+h1{margin:0;font-size:22px}
+h2{margin:0 0 10px;font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.pills{display:flex;flex-wrap:wrap;gap:8px}
+.pill{padding:6px 12px;border-radius:99px;background:var(--panel2);border:1px solid var(--line);font-size:13px;font-weight:600}
+.pill.ok{border-color:var(--lime);color:var(--lime)}
+.pill.warn{border-color:var(--amber);color:var(--amber)}
+.pill.bad{border-color:var(--red);color:var(--red)}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px}
+@media (max-width:780px){.grid{grid-template-columns:minmax(0,1fr)}}
+.col{display:flex;flex-direction:column;gap:14px;min-width:0}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px}
+label{display:block;margin:10px 0 4px;font-size:13px;color:var(--muted)}
+label:first-of-type{margin-top:0}
+input[type=text],input[type=number],select{
+  width:100%;height:40px;padding:0 10px;border-radius:10px;border:1px solid var(--line);
+  background:var(--bg);color:var(--text);font-size:15px;font-family:inherit}
+input:focus,select:focus,button:focus-visible{outline:2px solid var(--purple);outline-offset:1px}
+.row{display:flex;gap:8px;align-items:center}
+.row>*{min-width:0}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.check{display:flex;align-items:center;gap:10px;margin:10px 0 0;color:var(--text);font-size:14px}
+.check input{width:20px;height:20px;accent-color:var(--purple)}
+button{
+  height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--line);
+  background:var(--panel2);color:var(--text);font-size:14px;font-weight:700;font-family:inherit;cursor:pointer}
+button:hover:not(:disabled){border-color:var(--purple)}
+button:disabled{opacity:.4;cursor:not-allowed}
+button.go{background:var(--lime);border-color:var(--lime);color:#10081f}
+button.hot{background:var(--purple);border-color:var(--purple);color:#fff}
+button.danger{color:var(--red)}
+button.small{height:30px;padding:0 10px;font-size:12px}
+.btns{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.btns .wide{grid-column:1 / -1}
+.big{height:54px;font-size:16px}
+.status{margin-top:8px;font-size:13px;color:var(--muted);min-height:18px}
+.stat{display:flex;gap:18px;margin-bottom:12px}
+.stat div b{display:block;font-size:30px;line-height:1.1;font-variant-numeric:tabular-nums}
+.stat div span{font-size:12px;color:var(--muted)}
+.list{list-style:none;margin:8px 0 0;padding:0;max-height:260px;overflow:auto;border:1px solid var(--line);border-radius:10px}
+.list li{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:7px 10px;border-bottom:1px solid var(--line);font-size:14px}
+.list li:last-child{border-bottom:0}
+.list .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.list .sub{color:var(--muted);font-size:12px}
+.empty{padding:12px;color:var(--muted);font-size:13px}
+.log{font-size:12px;color:var(--muted);max-height:150px;overflow:auto;margin:0;padding:0;list-style:none}
+.log li{padding:3px 0;border-bottom:1px dashed var(--line)}
+.link{display:flex;gap:8px;margin-top:6px}
+.link input{flex:1}
+.hint{margin:8px 0 0;font-size:12px;color:var(--muted);line-height:1.45}
+#toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);max-width:92vw;padding:10px 16px;border-radius:10px;
+  background:#3a1220;border:1px solid var(--red);color:#fff;font-size:14px;opacity:0;pointer-events:none;transition:opacity .2s}
+#toast.show{opacity:1}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Giveaway control panel</h1>
+    <div class="pills">
+      <span class="pill" id="connPill">Not connected</span>
+      <span class="pill" id="phasePill">Idle</span>
+    </div>
+  </header>
+
+  <div class="grid">
+    <div class="col">
+      <section class="card" aria-labelledby="hConn">
+        <h2 id="hConn">1 · TikTok chat</h2>
+        <label for="username">Your TikTok username (you must be live)</label>
+        <div class="row">
+          <input type="text" id="username" placeholder="@yourname" autocomplete="off" autocapitalize="off" spellcheck="false">
+          <button class="hot" id="btnConnect">Connect</button>
+          <button id="btnDisconnect">Stop</button>
+        </div>
+        <div class="status" id="connMsg"></div>
+      </section>
+
+      <section class="card" aria-labelledby="hSetup">
+        <h2 id="hSetup">2 · Giveaway setup</h2>
+        <label for="prize">Prize (shown on stream)</label>
+        <input type="text" id="prize" maxlength="60" placeholder="e.g. Secret brainrot">
+        <div class="two">
+          <div>
+            <label for="keyword">Chat keyword</label>
+            <input type="text" id="keyword" maxlength="40" placeholder="!join">
+          </div>
+          <div>
+            <label for="match">Match</label>
+            <select id="match">
+              <option value="exact">Exact message</option>
+              <option value="contains">Message contains it</option>
+            </select>
+          </div>
+        </div>
+        <div class="two">
+          <div>
+            <label for="duration">Entry time (seconds, 0 = manual)</label>
+            <input type="number" id="duration" min="0" max="3600" step="10">
+          </div>
+          <div>
+            <label for="spin">Winner spin (seconds)</label>
+            <input type="number" id="spin" min="2" max="15">
+          </div>
+        </div>
+        <label class="check"><input type="checkbox" id="autoDraw"> Draw a winner automatically when the timer ends</label>
+        <label class="check"><input type="checkbox" id="noRepeat"> Past winners can't win again</label>
+        <p class="hint">One entry per person. Leave the keyword empty to let any chat message count as an entry.</p>
+      </section>
+
+      <section class="card" aria-labelledby="hLinks">
+        <h2 id="hLinks">Overlay for your stream</h2>
+        <div class="link">
+          <input type="text" id="overlayUrl" readonly aria-label="Overlay address">
+          <button id="btnCopy">Copy</button>
+        </div>
+        <p class="hint">Add this address as a browser/web source in your streaming software and size it to your screen. The background is see-through. Add <b>?pos=center</b> or <b>?pos=bottom</b> to move the card, or <b>?bg=%2300ff00</b> if you need a green screen background.</p>
+      </section>
+    </div>
+
+    <div class="col">
+      <section class="card" aria-labelledby="hRound">
+        <h2 id="hRound">3 · Run it</h2>
+        <div class="stat">
+          <div><b id="statCount">0</b><span>entered</span></div>
+          <div><b id="statElig">0</b><span>can win</span></div>
+          <div><b id="statTimer">–</b><span>time left</span></div>
+        </div>
+        <div class="btns">
+          <button class="go big wide" id="btnStart">Start giveaway</button>
+          <button id="btnClose">Close entries</button>
+          <button class="hot" id="btnDraw">Draw winner</button>
+          <button id="btnRedraw">Winner not here? Redraw</button>
+          <button class="danger" id="btnReset">End and clear</button>
+        </div>
+        <div class="status" id="winnerMsg"></div>
+      </section>
+
+      <section class="card" aria-labelledby="hEntries">
+        <h2 id="hEntries">Entries</h2>
+        <label for="search" style="margin-top:0">Search</label>
+        <input type="text" id="search" placeholder="Find a name" autocomplete="off">
+        <ul class="list" id="entries"></ul>
+      </section>
+
+      <section class="card" aria-labelledby="hWinners">
+        <h2 id="hWinners">Winners so far</h2>
+        <ul class="list" id="winners"></ul>
+        <div class="row" style="margin-top:8px"><button class="small" id="btnClearWinners">Clear winner history</button></div>
+      </section>
+
+      <section class="card" aria-labelledby="hTest">
+        <h2 id="hTest">Test it without going live</h2>
+        <div class="row">
+          <button class="small" id="btnTest5">Add 5 fake entries</button>
+          <button class="small" id="btnTest50">Add 50</button>
+          <button class="small" id="btnTestChat">Send a fake chat message</button>
+        </div>
+        <p class="hint">Start a giveaway first. The fake chat message uses the keyword you set above.</p>
+        <h2 style="margin-top:14px">Activity</h2>
+        <ul class="log" id="log"></ul>
+      </section>
+    </div>
+  </div>
+</div>
+<div id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  var KEY = new URLSearchParams(location.search).get('key') || '';
+  var state = null;
+  var clockOffset = 0;
+  var cfgTimer = null;
+
+  // ---- helpers
+  function toast(msg) {
+    var t = $('toast');
+    t.textContent = msg;
+    t.classList.add('show');
+    clearTimeout(toast._t);
+    toast._t = setTimeout(function () { t.classList.remove('show'); }, 4000);
+  }
+  function api(action, body) {
+    return fetch('/api/' + action, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', 'x-key': KEY },
+      body: JSON.stringify(body || {})
+    }).then(function (r) {
+      return r.json().catch(function () { return { ok: false, error: 'Bad response from server' }; });
+    }).then(function (j) {
+      if (!j.ok) toast(j.error || 'Something went wrong');
+      return j;
+    }).catch(function () {
+      toast('Cannot reach the server. Is it still running?');
+      return { ok: false };
+    });
+  }
+  function fmt(ms) {
+    var s = Math.max(0, Math.ceil(ms / 1000));
+    var m = Math.floor(s / 60), r = s % 60;
+    return m + ':' + (r < 10 ? '0' : '') + r;
+  }
+  function setIfIdle(el, value) {
+    if (document.activeElement === el) return;
+    if (el.type === 'checkbox') el.checked = !!value;
+    else el.value = value;
+  }
+
+  // ---- settings -> server
+  function sendConfig() {
+    clearTimeout(cfgTimer);
+    cfgTimer = setTimeout(function () {
+      api('config', {
+        prize: $('prize').value,
+        keyword: $('keyword').value,
+        exact: $('match').value === 'exact',
+        durationSec: Number($('duration').value) || 0,
+        spinSec: Number($('spin').value) || 6,
+        autoDraw: $('autoDraw').checked,
+        excludePastWinners: $('noRepeat').checked
+      });
+    }, 350);
+  }
+  ['prize', 'keyword', 'duration', 'spin'].forEach(function (id) { $(id).addEventListener('input', sendConfig); });
+  ['match', 'autoDraw', 'noRepeat'].forEach(function (id) { $(id).addEventListener('change', sendConfig); });
+
+  // ---- buttons
+  $('btnConnect').onclick = function () {
+    try { localStorage.setItem('giveaway.user', $('username').value); } catch (e) { /* ignore */ }
+    api('connect', { username: $('username').value });
+  };
+  $('username').addEventListener('keydown', function (e) { if (e.key === 'Enter') $('btnConnect').click(); });
+  $('btnDisconnect').onclick = function () { api('disconnect'); };
+  $('btnStart').onclick = function () {
+    if (state && state.count > 0 && !confirm('Start a new giveaway? This clears the ' + state.count + ' current entries.')) return;
+    clearTimeout(cfgTimer);
+    // make sure the latest settings are saved before the round starts
+    api('config', {
+      prize: $('prize').value, keyword: $('keyword').value, exact: $('match').value === 'exact',
+      durationSec: Number($('duration').value) || 0, spinSec: Number($('spin').value) || 6,
+      autoDraw: $('autoDraw').checked, excludePastWinners: $('noRepeat').checked
+    }).then(function () { return api('start'); });
+  };
+  $('btnClose').onclick = function () { api('close'); };
+  $('btnDraw').onclick = function () { api('draw'); };
+  $('btnRedraw').onclick = function () { api('redraw'); };
+  $('btnReset').onclick = function () {
+    if (state && state.count > 0 && !confirm('End the giveaway and clear ' + state.count + ' entries?')) return;
+    api('reset');
+  };
+  $('btnClearWinners').onclick = function () { api('clearWinners'); };
+  $('btnTest5').onclick = function () { api('testAdd', { n: 5 }); };
+  $('btnTest50').onclick = function () { api('testAdd', { n: 50 }); };
+  $('btnTestChat').onclick = function () {
+    api('testChat', { user: 'viewer' + Math.floor(Math.random() * 100000), comment: $('keyword').value });
+  };
+  $('btnCopy').onclick = function () {
+    var el = $('overlayUrl');
+    el.select();
+    var done = function () { toast('Overlay address copied'); };
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(el.value).then(done, function () { document.execCommand('copy'); done(); });
+    else { document.execCommand('copy'); done(); }
+  };
+  $('search').addEventListener('input', function () { if (state) renderEntries(state); });
+
+  // ---- render
+  var PHASES = { idle: 'Idle', open: 'Entries open', closed: 'Entries closed', drawing: 'Drawing…', winner: 'Winner picked' };
+
+  function render(s) {
+    state = s;
+    clockOffset = s.now - Date.now();
+
+    // connection
+    var cp = $('connPill');
+    var map = {
+      connected: ['Connected to @' + s.conn.username, 'ok'],
+      connecting: ['Connecting…', 'warn'],
+      error: ['Connection problem', 'bad'],
+      disconnected: ['Not connected', '']
+    };
+    var m = map[s.conn.status] || map.disconnected;
+    cp.textContent = m[0];
+    cp.className = 'pill ' + m[1];
+    $('connMsg').textContent = s.conn.message || (s.conn.status === 'connected' ? 'Chat is live. Entries will appear below once you start the giveaway.' : '');
+    $('phasePill').textContent = PHASES[s.phase] || s.phase;
+    $('phasePill').className = 'pill ' + (s.phase === 'open' ? 'ok' : s.phase === 'winner' ? 'ok' : '');
+
+    // settings inputs (don't fight the user while typing)
+    var c = s.config;
+    setIfIdle($('username'), $('username').value || s.conn.username || '');
+    setIfIdle($('prize'), c.prize);
+    setIfIdle($('keyword'), c.keyword);
+    setIfIdle($('match'), c.exact ? 'exact' : 'contains');
+    setIfIdle($('duration'), c.durationSec);
+    setIfIdle($('spin'), c.spinSec);
+    setIfIdle($('autoDraw'), c.autoDraw);
+    setIfIdle($('noRepeat'), c.excludePastWinners);
+
+    // buttons
+    var p = s.phase;
+    $('btnStart').disabled = p === 'drawing';
+    $('btnStart').textContent = p === 'idle' ? 'Start giveaway' : 'Start a new giveaway';
+    $('btnClose').disabled = p !== 'open';
+    $('btnDraw').disabled = !((p === 'open' || p === 'closed' || p === 'winner') && s.eligible > 0);
+    $('btnDraw').textContent = p === 'winner' ? 'Draw another winner' : 'Draw winner';
+    $('btnRedraw').disabled = p !== 'winner';
+    $('btnReset').disabled = p === 'idle' && s.count === 0;
+    $('btnTest5').disabled = $('btnTest50').disabled = $('btnTestChat').disabled = p !== 'open';
+
+    $('statCount').textContent = s.count;
+    $('statElig').textContent = s.eligible;
+    tickTimer();
+
+    $('winnerMsg').textContent = s.winner ? 'Winner: ' + s.winner.nickname + ' (@' + s.winner.id + ')' :
+      (p === 'drawing' ? 'Spinning…' : '');
+
+    renderEntries(s);
+    renderWinners(s);
+    renderLog(s);
+  }
+
+  function li(parent, name, sub, onRemove) {
+    var item = document.createElement('li');
+    var left = document.createElement('span');
+    left.className = 'nm';
+    left.textContent = name;
+    if (sub) {
+      var sp = document.createElement('span');
+      sp.className = 'sub';
+      sp.textContent = ' ' + sub;
+      left.appendChild(sp);
+    }
+    item.appendChild(left);
+    if (onRemove) {
+      var b = document.createElement('button');
+      b.className = 'small';
+      b.textContent = 'Remove';
+      b.setAttribute('aria-label', 'Remove ' + name);
+      b.onclick = onRemove;
+      item.appendChild(b);
+    }
+    parent.appendChild(item);
+  }
+  function emptyNote(ul, text) {
+    var li2 = document.createElement('li');
+    li2.className = 'empty';
+    li2.textContent = text;
+    ul.appendChild(li2);
+  }
+
+  function renderEntries(s) {
+    var ul = $('entries');
+    ul.textContent = '';
+    var q = $('search').value.trim().toLowerCase();
+    var list = (s.entries || []).slice().reverse();
+    if (q) list = list.filter(function (e) { return e.nickname.toLowerCase().indexOf(q) >= 0 || e.id.indexOf(q) >= 0; });
+    if (!list.length) {
+      emptyNote(ul, s.count ? 'No match for that search.' : 'No entries yet.');
+      return;
+    }
+    list.slice(0, 300).forEach(function (e) {
+      li(ul, e.nickname, '@' + e.id, function () { api('remove', { id: e.id }); });
+    });
+    if (list.length > 300) emptyNote(ul, 'Showing the newest 300 of ' + list.length + '. Use search to find others.');
+  }
+
+  function renderWinners(s) {
+    var ul = $('winners');
+    ul.textContent = '';
+    if (!s.winners.length) { emptyNote(ul, 'No winners yet.'); return; }
+    s.winners.forEach(function (w) {
+      li(ul, w.nickname, '@' + w.id + ' · ' + w.prize, null);
+    });
+  }
+
+  function renderLog(s) {
+    var ul = $('log');
+    ul.textContent = '';
+    s.log.slice().reverse().forEach(function (l) {
+      var item = document.createElement('li');
+      var d = new Date(l.t);
+      item.textContent = d.toLocaleTimeString() + '  ' + l.msg;
+      ul.appendChild(item);
+    });
+  }
+
+  function tickTimer() {
+    var el = $('statTimer');
+    if (state && state.phase === 'open' && state.endsAt) el.textContent = fmt(state.endsAt - (Date.now() + clockOffset));
+    else el.textContent = '–';
+  }
+  setInterval(tickTimer, 250);
+
+  // ---- startup
+  $('overlayUrl').value = location.origin + '/overlay.html';
+  try {
+    var saved = localStorage.getItem('giveaway.user');
+    if (saved) $('username').value = saved;
+  } catch (e) { /* ignore */ }
+
+  var es = new EventSource('/events?full=1');
+  es.onmessage = function (e) {
+    try { render(JSON.parse(e.data)); } catch (err) { /* ignore bad frame */ }
+  };
+  es.onerror = function () {
+    var cp = $('connPill');
+    cp.textContent = 'Panel lost the server. Retrying…';
+    cp.className = 'pill bad';
+  };
+})();
+</script>
+</body>
+</html>
